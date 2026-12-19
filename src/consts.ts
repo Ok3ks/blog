@@ -19,6 +19,12 @@ export const TALKS: {
   date?: string;
 }[] = [
   {
+    title: 'From Open Weights to Trusted Models',
+    video: 'https://www.youtube.com/watch?v=cqbJuak0NWI',
+    event: 'Swiss Python Summit',
+    date: '2026-10-23',
+  },
+  {
     title: 'LNNs, TFMs, and Building Beyond GenAI',
     video: 'https://www.youtube.com/watch?v=rzrULkgziAQ',
     start: '1:37:00',

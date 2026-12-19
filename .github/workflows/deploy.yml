@@ -1,10 +1,8 @@
-name: Deploy to GitHub Pages
+name: Deploy to GitHub Pages (retired)
 
+# Retired in favour of deploy-cloudflare.yml. No longer runs on push; kept as a
+# manual fallback from the Actions tab.
 on:
-  # Deploy on pushes to the default branch.
-  push:
-    branches: [main]
-  # Allow manual runs from the Actions tab.
   workflow_dispatch:
 
 # Permissions required to deploy to GitHub Pages.

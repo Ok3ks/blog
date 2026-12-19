@@ -24,3 +24,9 @@ pnpm-debug.log*
 .idea/
 
 */drafts/**.md
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example
