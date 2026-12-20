@@ -1,50 +1,39 @@
-# Deploying with GitHub Pages + Cloudflare
+# Deploying to Cloudflare Workers
 
-This site deploys via **GitHub Pages** (build + origin) and is fronted by
-**Cloudflare** (DNS + CDN + TLS) on the custom domain `hi-emmanuel.com`.
+This site is built with Astro and deployed as a **Cloudflare Worker** (named
+`blog`) that serves the built site from `dist/` on the custom domain
+`hi-emmanuel.com`.
 
 ## Architecture
 
 ```
-your push → GitHub Actions builds Astro → GitHub Pages (origin)
-                                              ↑
-                              Cloudflare (DNS + CDN/proxy)
-                                              ↑
-                                        hi-emmanuel.com
+your push → GitHub Actions builds Astro → wrangler deploy → Cloudflare Worker "blog"
+                                                                    ↑
+                                                             hi-emmanuel.com
 ```
 
-GitHub Pages serves the site; Cloudflare sits in front as DNS + CDN + TLS.
+- `astro.config.mjs` uses the `@astrojs/cloudflare` adapter, so `npm run build`
+  emits the static site plus a worker entry at `dist/_worker.js/`.
+- `wrangler.jsonc` points the Worker at `dist/_worker.js/index.js` and binds
+  `dist/` as static assets (`ASSETS`). Observability (logs, traces) is enabled.
+- `public/.assetsignore` keeps `_worker.js` and `_routes.json` from being
+  uploaded as public assets.
 
 ## One-time setup
 
-### 1. Add the domain to Cloudflare
-Add `hi-emmanuel.com` as a zone in the Cloudflare dashboard and point your
-registrar's nameservers at the two Cloudflare NS records it gives you.
+### 1. GitHub secrets
+In the repo: **Settings → Secrets and variables → Actions**, add:
 
-### 2. Add DNS records pointing at GitHub Pages
-Because `hi-emmanuel.com` is an apex/root domain, add GitHub's IPs:
+- `CLOUDFLARE_API_TOKEN` — an API token with permission to edit Workers
+  (the "Edit Cloudflare Workers" template works).
+- `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare account ID.
 
-- Four `A` records → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-- Four `AAAA` records → `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`
-- (Optional) a `CNAME` for `www` → `ok3ks.github.io`
+### 2. Custom domain
+With `hi-emmanuel.com` as a zone in your Cloudflare account, attach it to the
+Worker: **Workers & Pages → blog → Settings → Domains & Routes → Add → Custom
+domain**. Cloudflare creates the DNS record and TLS certificate for you.
 
-Set the proxy status to **DNS-only (grey cloud)** initially — see the HTTPS
-gotcha below — then flip it to **Proxied (orange cloud)** once the GitHub cert
-is issued.
-
-### 3. Tell GitHub Pages about the custom domain
-Repo → **Settings → Pages → Custom domain** → enter `hi-emmanuel.com` → Save.
-Tick **Enforce HTTPS** once the cert provisions.
-
-### 4. `public/CNAME`
-Because we deploy via the artifact action (not a `gh-pages` branch), the domain
-lives in `public/CNAME` so Astro copies it into `dist/` on every build:
-
-```
-hi-emmanuel.com
-```
-
-### 5. Astro config
+### 3. Astro config
 The site lives at the domain root, so `base` is `/` and `site` is the full URL:
 
 ```js
@@ -53,12 +42,9 @@ export default defineConfig({
   site: 'https://hi-emmanuel.com',
   base: '/',
   integrations: [mdx(), sitemap()],
+  adapter: cloudflare(),
 });
 ```
-
-### 6. Cloudflare SSL mode
-SSL/TLS → Overview → set encryption mode to **Full** (never Flexible — Flexible
-causes redirect loops with Pages' HTTPS). GitHub serves valid TLS, so Full works.
 
 ## Day-to-day workflow
 
@@ -68,22 +54,21 @@ Just push to `main`:
 git push origin main
 ```
 
-`.github/workflows/deploy.yml` runs `withastro/action@v3` to build and deploy to
-GitHub Pages, then Cloudflare proxies and caches it. You can also trigger a manual
-run from the **Actions** tab (`workflow_dispatch`).
+`.github/workflows/deploy-cloudflare.yml` checks out the repo, runs `npm ci`
+and `npm run build` on Node 22, then deploys with
+`cloudflare/wrangler-action@v3`. You can also trigger a manual run from the
+**Actions** tab (`workflow_dispatch`).
 
-## Gotchas
+### Deploying or previewing locally
 
-- **Don't use Flexible SSL** — it causes a redirect loop. Use **Full**.
-- **HTTPS cert timing:** GitHub must resolve the domain to itself before it can
-  issue the cert. With the Cloudflare proxy on, GitHub may not see its own domain
-  to validate. Fix: set the Cloudflare records to **DNS-only (grey cloud)** until
-  GitHub provisions the cert, then flip the proxy back on.
-- **Stale content:** after a deploy Cloudflare may serve cached HTML. Purge the
-  cache (or add a page rule) if you see old content.
+```bash
+npm run preview   # build, then serve the Worker locally with `wrangler dev`
+npm run deploy    # build, then `wrangler deploy` (requires `wrangler login`)
+```
 
-## Alternative: Cloudflare Pages only
+## GitHub Pages (retired)
 
-Since this is a static Astro site, Cloudflare Pages can build and host it
-directly — connect the repo, build command `npm run build`, output dir `dist` —
-which drops the GitHub Actions step and keeps everything on Cloudflare.
+The site used to be served from GitHub Pages behind Cloudflare.
+`.github/workflows/deploy.yml` is kept as a manual-only fallback (it no longer
+runs on push). `public/CNAME` is a leftover from that setup and isn't used by
+the Worker.

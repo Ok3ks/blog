@@ -1,16 +1,17 @@
 # Blog
 
 A minimal, fast blog built with [Astro](https://astro.build) and deployed to
-GitHub Pages. Posts are written in Markdown/MDX, with a themeable base style
+Cloudflare Workers. Posts are written in Markdown/MDX, with a themeable base style
 template (light + dark), RSS feed, sitemap, and SEO tags built in.
 
 ## Quick start
 
 ```bash
 npm install
-npm run dev      # start the dev server at http://localhost:4321/blog
+npm run dev      # start the dev server at http://localhost:4321
 npm run build    # build the production site to ./dist
-npm run preview  # preview the production build locally
+npm run preview  # build, then preview it locally on the Workers runtime
+npm run deploy   # build, then deploy to Cloudflare (requires `wrangler login`)
 ```
 
 ## Project structure
@@ -26,7 +27,8 @@ src/
   styles/        global.css — design tokens + base styles
   consts.ts      Site title, author, nav links, social links
 public/          Static assets served as-is (favicon, images)
-.github/workflows/deploy.yml   GitHub Pages CI
+.github/workflows/deploy-cloudflare.yml   Cloudflare Workers CI
+wrangler.jsonc                            Cloudflare Worker config
 ```
 
 ## Writing a post
@@ -78,21 +80,12 @@ continues. Leave the array empty to disable.
 > you own; add sanitization in `src/lib/externalPosts.ts` if you ingest feeds
 > you don't control.
 
-## Deploying to GitHub Pages
+## Deploying
 
-1. **Set the URL.** In `astro.config.mjs`, set:
-   - `site` to `https://<your-username>.github.io`
-   - `base` to `'/<your-repo-name>'` (this repo defaults to `/blog`)
-
-   If you name the repo `<your-username>.github.io` (a user page), set
-   `base: '/'` instead.
-
-2. **Enable Pages.** In the repo on GitHub: **Settings → Pages → Build and
-   deployment → Source → GitHub Actions**.
-
-3. **Push to `main`.** The workflow in `.github/workflows/deploy.yml` builds
-   and deploys automatically. Your site will be live at
-   `https://<your-username>.github.io/<your-repo-name>/`.
+The site is deployed to Cloudflare Workers at `https://hi-emmanuel.com`. Push
+to `main` and `.github/workflows/deploy-cloudflare.yml` builds the site and
+deploys it with wrangler. See [deploy.md](deploy.md) for setup, local deploys,
+and details.
 
 ## License
 
